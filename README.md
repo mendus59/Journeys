@@ -1,5 +1,24 @@
 # Journeys
 
+<!-- site-summary:start -->
+<!-- This section is this project's card on https://mendus59.github.io and is copied there daily.
+     Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
+     See CLAUDE.md ("Site summary"). -->
+A shared trip planner: plan trips with friends, keep a wishlist of places, and look back on where you've been on a map and a timeline.
+
+- Sign in with Google and add friends by email, even before they've joined.
+- Keep a wishlist of destinations plus the attractions, stays, restaurants and activities around them.
+- Plan trips with dates where everyone adds ideas and votes them up or down.
+- Log past trips with a journal, tick off what you did, and rate and review each place.
+- See every saved place and trip on one map, and all your trips on a timeline by year.
+<!-- site-summary:end -->
+
+<!-- site-icon: public/favicon.svg -->
+<!-- site-screenshot: docs/screenshot.jpg -->
+![Screenshot of Journeys](docs/screenshot.jpg)
+
+**Live site:** https://mendus59.github.io/Journeys/
+
 Plan trips together. Sign in with Google, add friends by email, keep a wishlist of places (and the attractions, stays and restaurants around them), plan trips with dates where everyone adds ideas and votes 👍/👎, log past trips with notes and reviews, and see it all on a **map** and a **timeline**.
 
 A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebase Auth** (Google) and **Cloud Firestore** as the backend. Place search and map tiles come from OpenStreetMap, so no Google Maps API key is needed.
@@ -73,3 +92,7 @@ Every saved or trip item carries a `placeKey`, so all notes and reviews for the 
 
 - Uses `HashRouter` and a relative Vite `base`, so it works on any GitHub Pages path without a 404 redirect hack.
 - Place search uses the public [Nominatim](https://nominatim.org/) API, which asks for at most ~1 request/second, so searches only run when you press Search.
+
+## License
+
+[MIT](LICENSE)
