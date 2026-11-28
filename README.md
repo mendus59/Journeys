@@ -25,11 +25,9 @@ A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebas
 6. **Deploy the security rules** in [`firestore.rules`](firestore.rules). Either paste them into Firestore → *Rules* and Publish, or with the CLI:
    ```sh
    npx firebase-tools login
-   npx firebase-tools deploy --only firestore:rules --project <your-project-id>
+   npx firebase-tools deploy --only firestore:rules --project journeys-28c1a
    ```
-7. **Give GitHub the config**: in the repo go to Settings → Secrets and variables → Actions → **Variables** tab and add:
-   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`.
-   (Firebase web config is not secret; access is protected by Auth + the security rules.)
+7. The web config for project `journeys-28c1a` is built into [`src/lib/firebase.ts`](src/lib/firebase.ts). To point a build at a different project, set the `VITE_FIREBASE_*` values as repo Actions **Variables** (or in `.env.local`).
 8. **Turn on Pages**: Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
 9. Push to `main` (or run the *Deploy to GitHub Pages* workflow manually). The site will be at <https://mendus59.github.io/Journeys/>.
 
