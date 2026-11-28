@@ -1,0 +1,135 @@
+rules_version = '2';
+
+// Journeys security rules. Deploy with:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanged(keys) { return changed().hasOnly(keys); }
+
+    // ---------------------------------------------------------------- users
+    match /users/{userId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if signedIn() && uid() == userId;
+
+      // Personal wishlist of places
+      match /saved/{itemId} {
+        allow read, write: if signedIn() && uid() == userId;
+      }
+    }
+
+    // Email -> uid lookup. `get` only (no listing), so users can't be enumerated.
+    match /userLookup/{email} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if verified() && email == myEmail()
+                   && request.resource.data.uid == uid();
+    }
+
+    // -------------------------------------------------------------- invites
+    // id: friend_{fromUid}_{toEmail}  or  trip_{tripId}_{toEmail}
+    match /invites/{inviteId} {
+      function isSender() { return resource.data.fromUid == uid(); }
+      function isRecipient() { return verified() && resource.data.toEmail == myEmail(); }
+      function isParticipant() { return uid() in resource.data.participants; }
+      function validNew() {
+        let d = request.resource.data;
+        return d.fromUid == uid()
+          && d.status == 'pending'
+          && d.participants == [uid()]
+          && d.toEmail is string
+          && d.toEmail != myEmail()
+          && (
+            (d.type == 'friend' && inviteId == 'friend_' + uid() + '_' + d.toEmail)
+            || (d.type == 'trip' && inviteId == 'trip_' + d.tripId + '_' + d.toEmail
+                && uid() in get(/databases/$(database)/documents/trips/$(d.tripId)).data.memberUids)
+          );
+      }
+
+      allow read: if signedIn() && (isSender() || isRecipient() || isParticipant());
+      allow create: if signedIn() && validNew();
+      // Sender may re-send (reset) an invite that hasn't been accepted yet.
+      allow update: if signedIn() && (
+        (isSender() && resource.data.status != 'accepted' && validNew())
+        || (isRecipient() && resource.data.status == 'pending'
+            && onlyChanged(['status', 'toUid', 'toName', 'toPhotoURL', 'participants', 'respondedAt'])
+            && request.resource.data.toUid == uid()
+            && (
+              (request.resource.data.status == 'accepted' && request.resource.data.participants == [resource.data.fromUid, uid()])
+              || (request.resource.data.status == 'declined' && request.resource.data.participants == [resource.data.fromUid])
+            ))
+      );
+      // Cancel a request, or unfriend (either side).
+      allow delete: if signedIn() && (isSender() || isParticipant() || isRecipient());
+    }
+
+    // ---------------------------------------------------------------- trips
+    match /trips/{tripId} {
+      function isMember() { return uid() in resource.data.memberUids; }
+      function hasPendingInvite() {
+        let p = /databases/$(database)/documents/invites/$('trip_' + tripId + '_' + myEmail());
+        return verified() && exists(p) && get(p).data.status == 'pending';
+      }
+      function joiningSelf() {
+        return onlyChanged(['memberUids', 'members'])
+          && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().union([uid()].toSet())
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()]);
+      }
+      function leavingSelf() {
+        return onlyChanged(['memberUids', 'members'])
+          && resource.data.ownerUid != uid()
+          && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().difference([uid()].toSet())
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid()]);
+      }
+
+      allow read: if signedIn() && isMember();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == uid()
+        && request.resource.data.memberUids == [uid()];
+      allow update: if signedIn() && (
+        (isMember() && !changed().hasAny(['ownerUid', 'memberUids']) ) // edit details, journal, members' display info
+        || (isMember() && leavingSelf())
+        || (!isMember() && hasPendingInvite() && joiningSelf())
+      );
+      allow delete: if signedIn() && resource.data.ownerUid == uid();
+
+      // Ideas / places for this trip; any member can add and vote.
+      match /items/{itemId} {
+        function trip() { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
+        function member() { return signedIn() && uid() in trip().memberUids; }
+        allow read: if member();
+        allow create: if member() && request.resource.data.addedBy == uid();
+        allow update: if member() && !changed().hasAny(['addedBy', 'placeKey']);
+        allow delete: if member() && (resource.data.addedBy == uid() || trip().ownerUid == uid());
+      }
+    }
+
+    // -------------------------------------------------------------- places
+    // Canonical shared record for a business/place. Reviews from every user
+    // and trip live under it, ready for future aggregate review features
+    // (e.g. a collectionGroup('reviews') query or a Cloud Function rollup).
+    match /places/{placeKey} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.createdBy == uid();
+      allow update: if signedIn() && resource.data.createdBy == uid()
+                    && !changed().hasAny(['createdBy']);
+      allow delete: if false;
+
+      // id: {uid}_{tripId|general}
+      match /reviews/{reviewId} {
+        allow read: if signedIn();
+        allow create, update: if signedIn()
+          && request.resource.data.uid == uid()
+          && reviewId.matches(uid() + '_.*')
+          && (request.resource.data.rating == null
+              || (request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5));
+        allow delete: if signedIn() && resource.data.uid == uid();
+      }
+    }
+  }
+}
