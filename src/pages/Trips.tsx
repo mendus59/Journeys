@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import TimelineImport from '../components/TimelineImport'
 import TripForm from '../components/TripForm'
 import { Avatar, Empty, Modal, fmtRange } from '../components/ui'
 import { useMe } from '../lib/auth'
@@ -35,6 +36,7 @@ export default function Trips() {
   const nav = useNavigate()
   const { data: trips, loading } = useMyTrips(me.uid)
   const [creating, setCreating] = useState<null | 'plan' | 'past'>(null)
+  const [importing, setImporting] = useState(false)
   const upcoming = trips.filter((t) => tripStatus(t) !== 'past')
   const past = trips.filter((t) => tripStatus(t) === 'past').reverse()
 
@@ -45,7 +47,10 @@ export default function Trips() {
           <h1>Trips</h1>
           <p className="muted">Plan upcoming trips together, or log trips you've already taken.</p>
         </div>
-        <div className="row">
+        <div className="row wrap">
+          <button className="btn" onClick={() => setImporting(true)}>
+            📍 Import from Google Timeline
+          </button>
           <button className="btn" onClick={() => setCreating('past')}>
             + Log a past trip
           </button>
@@ -72,6 +77,7 @@ export default function Trips() {
           )}
         </>
       )}
+      {importing && <TimelineImport onClose={() => setImporting(false)} />}
       {creating && (
         <Modal title={creating === 'past' ? 'Log a past trip' : 'Plan a trip'} onClose={() => setCreating(null)}>
           <TripForm

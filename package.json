@@ -11,6 +11,7 @@
     "emulators": "rules-tests/node_modules/.bin/firebase emulators:start --only auth,firestore --project demo-journeys"
   },
   "dependencies": {
+    "fflate": "^0.8.2",
     "firebase": "^13.4.0",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import AddItemForm from '../components/AddItemForm'
 import ItemCard from '../components/ItemCard'
 import ReviewForm from '../components/ReviewForm'
+import TimelineImport from '../components/TimelineImport'
 import TripForm from '../components/TripForm'
 import { Avatar, Empty, Modal, fmtRange } from '../components/ui'
 import { useMe } from '../lib/auth'
@@ -31,6 +32,7 @@ export default function TripDetail() {
   const [tab, setTab] = useState<Category | 'all'>('all')
   const [adding, setAdding] = useState(false)
   const [fromWishlist, setFromWishlist] = useState(false)
+  const [fromTimeline, setFromTimeline] = useState(false)
   const [editing, setEditing] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [reviewing, setReviewing] = useState<TripItem | null>(null)
@@ -114,7 +116,12 @@ export default function TripDetail() {
                 )
               })}
             </div>
-            <div className="row">
+            <div className="row wrap">
+              {status !== 'upcoming' && (
+                <button className="btn" onClick={() => setFromTimeline(true)} title="Suggest places from your Google Maps Timeline">
+                  📍 From Timeline
+                </button>
+              )}
               <button className="btn" onClick={() => setFromWishlist(true)}>
                 From wishlist
               </button>
@@ -195,6 +202,7 @@ export default function TripDetail() {
           />
         </Modal>
       )}
+      {fromTimeline && <TimelineImport trip={trip} existing={items} onClose={() => setFromTimeline(false)} />}
       {fromWishlist && <FromWishlist trip={trip} existing={items} onClose={() => setFromWishlist(false)} />}
       {editing && (
         <Modal title="Edit trip" onClose={() => setEditing(false)}>
