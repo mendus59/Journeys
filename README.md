@@ -1,7 +1,7 @@
 # Journeys
 
 <!-- site-summary:start -->
-<!-- This section is this project's card on https://mendus59.github.io and is copied there daily.
+<!-- This section is this project's card on https://patmendus.com and is copied there daily.
      Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
      See CLAUDE.md ("Site summary"). -->
 A shared trip planner: plan trips with friends, keep a wishlist of places, and look back on where you've been on a map and a timeline.
@@ -18,7 +18,7 @@ A shared trip planner: plan trips with friends, keep a wishlist of places, and l
 <!-- site-screenshot: docs/screenshot.jpg -->
 ![Screenshot of Journeys](docs/screenshot.jpg)
 
-**Live site:** https://mendus59.github.io/Journeys/ · **Guest demo (no sign-in):** https://mendus59.github.io/Journeys/?demo
+**Live site:** https://patmendus.com/Journeys/ · **Guest demo (no sign-in):** https://patmendus.com/Journeys/?demo
 
 Plan trips together. Sign in with Google, add friends by email, keep a wishlist of places (and the attractions, stays and restaurants around them), plan trips with dates where everyone adds ideas and votes 👍/👎, log past trips with notes and reviews, and see it all on a **map** and a **timeline**.
 
@@ -42,7 +42,7 @@ A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebas
 1. **Create a Firebase project** at <https://console.firebase.google.com> (the free Spark plan is enough).
 2. **Add a Web app**: Project settings → *Your apps* → `</>`. Copy the `firebaseConfig` values.
 3. **Enable Google sign-in**: Build → Authentication → *Get started* → Sign-in method → **Google** → Enable.
-4. **Authorize your Pages domain**: Authentication → Settings → *Authorized domains* → add **`mendus59.github.io`** (`localhost` is there by default for development).
+4. **Authorize your Pages domain**: Authentication → Settings → *Authorized domains* → add **`patmendus.com`** (`localhost` is there by default for development).
 5. **Create Firestore**: Build → Firestore Database → *Create database* (production mode, pick a region).
 6. **Deploy the security rules** in [`firestore.rules`](firestore.rules). Either paste them into Firestore → *Rules* and Publish, or with the CLI:
    ```sh
@@ -51,7 +51,7 @@ A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebas
    ```
 7. The web config for project `journeys-28c1a` is built into [`src/lib/firebase.ts`](src/lib/firebase.ts). To point a build at a different project, set the `VITE_FIREBASE_*` values as repo Actions **Variables** (or in `.env.local`).
 8. **Turn on Pages**: Settings → Pages → *Build and deployment* → Source: **GitHub Actions**.
-9. Push to `main` (or run the *Deploy to GitHub Pages* workflow manually). The site will be at <https://mendus59.github.io/Journeys/>.
+9. Push to `main` (or run the *Deploy to GitHub Pages* workflow manually). The site will be at <https://patmendus.com/Journeys/>.
 
 ## Local development
 
