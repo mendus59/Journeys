@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut as fbSignOut } from 'firebase/auth'
 import { auth, googleProvider } from './firebase'
 import { ensureUserProfile } from './db'
+import { DEMO, DEMO_USER, leaveDemo } from './demo'
 import type { UserProfile } from './types'
 
 interface AuthState {
@@ -16,6 +17,23 @@ interface AuthState {
 const Ctx = createContext<AuthState>(null as never)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  if (DEMO) return <DemoAuthProvider>{children}</DemoAuthProvider>
+  return <FirebaseAuthProvider>{children}</FirebaseAuthProvider>
+}
+
+/** Guest demo: signed in as a made-up user, no Firebase involved. "Signing out" leaves the demo. */
+function DemoAuthProvider({ children }: { children: ReactNode }) {
+  const value: AuthState = {
+    user: DEMO_USER,
+    loading: false,
+    signIn: async () => leaveDemo(),
+    devSignIn: async () => {},
+    signOut: async () => leaveDemo(),
+  }
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
 

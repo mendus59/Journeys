@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { enterDemo } from '../lib/demo'
 import { firebaseConfigured } from '../lib/firebase'
 
 export default function Login() {
@@ -18,6 +19,10 @@ export default function Login() {
         >
           Sign in with Google
         </button>
+        <button className="btn big" onClick={enterDemo}>
+          Try the demo
+        </button>
+        <p className="muted small">The demo has made-up trips and friends, no account needed. Nothing you change is saved.</p>
         {err && <p className="error small">{err}</p>}
         {import.meta.env.VITE_USE_EMULATORS === 'true' && (
           <form

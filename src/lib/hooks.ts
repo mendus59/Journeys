@@ -10,7 +10,17 @@ import {
   type Query,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { DEMO, getDemoDoc, listDemo, useDemo } from './demo'
 import type { Invite, Review, SavedItem, Trip, TripItem } from './types'
+
+const byCreated = (a: { createdAt?: { seconds: number } }, b: { createdAt?: { seconds: number } }) =>
+  (a.createdAt?.seconds ?? 0) - (b.createdAt?.seconds ?? 0)
+
+/** Demo mode: the same result shape, read from the in-memory store (see demo.ts). */
+function useDemoQuery<T>(read: () => T[], deps: unknown[]) {
+  const data = useDemo(read, deps)
+  return { data, loading: false, error: null as Error | null }
+}
 
 function useQuery<T>(q: Query<DocumentData> | null, deps: unknown[]) {
   const [data, setData] = useState<T[]>([])
@@ -41,6 +51,16 @@ function useQuery<T>(q: Query<DocumentData> | null, deps: unknown[]) {
 }
 
 export function useDoc<T>(path: string | null) {
+  if (DEMO) return useDemoDoc<T>(path)
+  return useFirestoreDoc<T>(path)
+}
+
+function useDemoDoc<T>(path: string | null) {
+  const data = useDemo(() => (path ? getDemoDoc<T>(path) : null), [path])
+  return { data, loading: false }
+}
+
+function useFirestoreDoc<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
@@ -63,28 +83,40 @@ export function useDoc<T>(path: string | null) {
 }
 
 export function useMyTrips(uid: string) {
-  const res = useQuery<Trip>(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)), [uid])
+  const res = DEMO
+    ? useDemoQuery(() => listDemo<Trip>('trips').filter((t) => t.memberUids.includes(uid)), [uid])
+    : useQuery<Trip>(query(collection(db, 'trips'), where('memberUids', 'array-contains', uid)), [uid])
   const trips = useMemo(() => [...res.data].sort((a, b) => a.startDate.localeCompare(b.startDate)), [res.data])
   return { ...res, data: trips }
 }
 
 export const useSaved = (uid: string) =>
-  useQuery<SavedItem>(query(collection(db, 'users', uid, 'saved'), orderBy('createdAt', 'desc')), [uid])
+  DEMO
+    ? useDemoQuery(() => listDemo<SavedItem>(`users/${uid}/saved`).sort(byCreated as never).reverse(), [uid])
+    : useQuery<SavedItem>(query(collection(db, 'users', uid, 'saved'), orderBy('createdAt', 'desc')), [uid])
 
 export const useTripItems = (tripId: string) =>
-  useQuery<TripItem>(query(collection(db, 'trips', tripId, 'items'), orderBy('createdAt', 'asc')), [tripId])
+  DEMO
+    ? useDemoQuery(() => listDemo<TripItem>(`trips/${tripId}/items`).sort(byCreated as never), [tripId])
+    : useQuery<TripItem>(query(collection(db, 'trips', tripId, 'items'), orderBy('createdAt', 'asc')), [tripId])
 
 export const usePlaceReviews = (placeKey: string | null) =>
-  useQuery<Review>(placeKey ? collection(db, 'places', placeKey, 'reviews') : null, [placeKey])
+  DEMO
+    ? useDemoQuery(() => (placeKey ? listDemo<Review>(`places/${placeKey}/reviews`) : []), [placeKey])
+    : useQuery<Review>(placeKey ? collection(db, 'places', placeKey, 'reviews') : null, [placeKey])
 
 /** Invites addressed to me (by email). */
 export function useIncomingInvites(email: string) {
-  const res = useQuery<Invite>(query(collection(db, 'invites'), where('toEmail', '==', email)), [email])
+  const res = DEMO
+    ? useDemoQuery(() => listDemo<Invite>('invites').filter((i) => i.toEmail === email), [email])
+    : useQuery<Invite>(query(collection(db, 'invites'), where('toEmail', '==', email)), [email])
   return { ...res, pending: res.data.filter((i) => i.status === 'pending') }
 }
 
 export const useSentInvites = (uid: string) =>
-  useQuery<Invite>(query(collection(db, 'invites'), where('fromUid', '==', uid)), [uid])
+  DEMO
+    ? useDemoQuery(() => listDemo<Invite>('invites').filter((i) => i.fromUid === uid), [uid])
+    : useQuery<Invite>(query(collection(db, 'invites'), where('fromUid', '==', uid)), [uid])
 
 export interface Friend {
   uid: string
@@ -96,7 +128,9 @@ export interface Friend {
 
 /** Accepted friend connections, from either direction. */
 export function useFriends(uid: string) {
-  const res = useQuery<Invite>(query(collection(db, 'invites'), where('participants', 'array-contains', uid)), [uid])
+  const res = DEMO
+    ? useDemoQuery(() => listDemo<Invite>('invites').filter((i) => i.participants.includes(uid)), [uid])
+    : useQuery<Invite>(query(collection(db, 'invites'), where('participants', 'array-contains', uid)), [uid])
   const friends = useMemo<Friend[]>(() => {
     const map = new Map<string, Friend>()
     for (const i of res.data) {
@@ -114,6 +148,16 @@ export function useFriends(uid: string) {
 
 /** Subscribe to the items of several trips at once (used by the map). */
 export function useItemsForTrips(tripIds: string[]) {
+  if (DEMO) return useDemoItemsForTrips(tripIds)
+  return useFirestoreItemsForTrips(tripIds)
+}
+
+function useDemoItemsForTrips(tripIds: string[]) {
+  const key = tripIds.join(',')
+  return useDemo(() => Object.fromEntries(tripIds.map((id) => [id, listDemo<TripItem>(`trips/${id}/items`)])), [key])
+}
+
+function useFirestoreItemsForTrips(tripIds: string[]) {
   const [byTrip, setByTrip] = useState<Record<string, TripItem[]>>({})
   const key = tripIds.join(',')
   useEffect(() => {

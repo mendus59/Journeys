@@ -24,4 +24,6 @@ jobs:
     permissions:
       contents: write
     with:
-      url: https://mendus59.github.io/Journeys/
+      # The guest demo (no sign-in), on a trip page, with the invite pop-ups closed.
+      url: "https://mendus59.github.io/Journeys/?demo#/trips/olympic"
+      prepare: "document.querySelectorAll('.toast .icon-btn').forEach((b) => b.click())"
