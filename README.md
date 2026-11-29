@@ -10,7 +10,7 @@ A shared trip planner: plan trips with friends, keep a wishlist of places, and l
 - Add friends by email, even before they've joined.
 - Keep a wishlist of destinations plus the attractions, stays, restaurants and activities around them.
 - Plan trips with dates where everyone adds ideas and votes them up or down.
-- Log past trips with a journal, tick off what you did, and rate and review each place.
+- Log past trips with a journal and rate each place, or import them from a Google Maps Timeline export that suggests where you went.
 - See every saved place and trip on one map, and all your trips on a timeline by year.
 <!-- site-summary:end -->
 
@@ -32,6 +32,7 @@ A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebas
 - **Wishlist**: destinations, plus attractions, stays (Airbnb, VRBO, Vacasa, hotel, resort…), restaurants and activities, optionally grouped under a destination. Search pins them on the map, or add details and a link by hand.
 - **Trips**: start/end dates, invite friends or any email, everyone adds ideas, thumbs up/down voting with ideas sorted by score, shared trip notes. Pull ideas in from your wishlist.
 - **Past trips**: log trips you've taken, tick off what you did, keep a journal, and write a rating + review for each business.
+- **Import from Google Maps Timeline**: on *Trips* (*Import from Google Timeline*) or a past trip (*From Timeline*), pick a Timeline export, choose a date range or one of the trips it spotted (days more than 80 km from home), and get the places you visited as suggestions to tick, rename, categorise and rate. Google keeps Timeline on the phone and has no API for it, so this works from the file you export: Android `Timeline.json`, the iPhone export, or an older Takeout `.zip` / `Semantic Location History` files. The file is parsed in the browser ([`src/lib/timeline.ts`](src/lib/timeline.ts)) and never uploaded; unnamed places are named with a Nominatim reverse lookup (about one per second).
 - **Place pages**: every business has one shared record; reviews from all users and trips are stored under it (the basis for future aggregate reviews).
 - **Map view** of all saved places and trip items, filterable by trip and category.
 - **Timeline view** of all trips grouped by year, with a "today" marker between upcoming and past.

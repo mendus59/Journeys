@@ -238,7 +238,7 @@ export const leaveTrip = (id: string, uid: string) =>
     [`members.${uid}`]: noField(),
   })
 
-export async function addTripItem(me: UserProfile, tripId: string, item: NewItem & { visited?: boolean }) {
+export async function addTripItem(me: UserProfile, tripId: string, item: NewItem & { visited?: boolean; day?: string | null }) {
   const placeKey = await upsertPlace(item, me.uid)
   return add(`trips/${tripId}/items`, {
     ...item,
