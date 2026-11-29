@@ -6,7 +6,8 @@
      See CLAUDE.md ("Site summary"). -->
 A shared trip planner: plan trips with friends, keep a wishlist of places, and look back on where you've been on a map and a timeline.
 
-- Sign in with Google and add friends by email, even before they've joined.
+- Try a demo with made-up trips and friends without signing in, or sign in with Google to plan your own.
+- Add friends by email, even before they've joined.
 - Keep a wishlist of destinations plus the attractions, stays, restaurants and activities around them.
 - Plan trips with dates where everyone adds ideas and votes them up or down.
 - Log past trips with a journal, tick off what you did, and rate and review each place.
@@ -17,7 +18,7 @@ A shared trip planner: plan trips with friends, keep a wishlist of places, and l
 <!-- site-screenshot: docs/screenshot.jpg -->
 ![Screenshot of Journeys](docs/screenshot.jpg)
 
-**Live site:** https://mendus59.github.io/Journeys/
+**Live site:** https://mendus59.github.io/Journeys/ · **Guest demo (no sign-in):** https://mendus59.github.io/Journeys/?demo
 
 Plan trips together. Sign in with Google, add friends by email, keep a wishlist of places (and the attractions, stays and restaurants around them), plan trips with dates where everyone adds ideas and votes 👍/👎, log past trips with notes and reviews, and see it all on a **map** and a **timeline**.
 
@@ -25,6 +26,7 @@ A static React + Vite single-page app hosted on **GitHub Pages**, with **Firebas
 
 ## Features
 
+- **Guest demo**: *Try the demo* on the sign-in screen (or `?demo` in the URL) opens the app as a made-up user with sample trips, friends, invites and reviews. It all lives in memory ([`src/lib/demo.ts`](src/lib/demo.ts)), nothing touches Firebase, and it resets on reload.
 - **Google sign-in** via Firebase Auth.
 - **Friends**: add by email. If that person already has an account they get an in-app notification (bell + toast) to accept. If not, the request waits and shows up the first time they sign in with that Google email.
 - **Wishlist**: destinations, plus attractions, stays (Airbnb, VRBO, Vacasa, hotel, resort…), restaurants and activities, optionally grouped under a destination. Search pins them on the map, or add details and a link by hand.

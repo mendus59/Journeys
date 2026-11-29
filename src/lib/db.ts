@@ -13,7 +13,23 @@ import {
 } from 'firebase/firestore'
 import type { User } from 'firebase/auth'
 import { db } from './firebase'
+import { DEMO, addDemo, getDemoDoc, removeDemo, setDemo, stamp, updateDemo } from './demo'
 import type { Invite, PlaceRecord, Review, SavedItem, Trip, TripItem, UserProfile } from './types'
+
+/* In the guest demo (demo.ts) every read and write goes to an in-memory store instead of Firestore. */
+type Data = Record<string, unknown>
+const ts = () => (DEMO ? stamp() : serverTimestamp())
+const noField = () => (DEMO ? undefined : deleteField())
+const put = (path: string, data: Data, merge = false) =>
+  DEMO ? Promise.resolve(setDemo(path, data, merge)) : setDoc(doc(db, path), data, { merge })
+const patch = (path: string, data: Data) => (DEMO ? Promise.resolve(updateDemo(path, data)) : updateDoc(doc(db, path), data))
+const add = (coll: string, data: Data) => (DEMO ? Promise.resolve(addDemo(coll, data)) : addDoc(collection(db, coll), data))
+const remove = (path: string) => (DEMO ? Promise.resolve(removeDemo(path)) : deleteDoc(doc(db, path)))
+async function read<T>(path: string): Promise<T | null> {
+  if (DEMO) return getDemoDoc<T>(path)
+  const snap = await getDoc(doc(db, path))
+  return snap.exists() ? (snap.data() as T) : null
+}
 
 export const normEmail = (e: string) => e.trim().toLowerCase()
 
@@ -39,8 +55,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
 }
 
 export async function lookupUserByEmail(email: string) {
-  const snap = await getDoc(doc(db, 'userLookup', normEmail(email)))
-  return snap.exists() ? (snap.data() as { uid: string; displayName: string; photoURL: string | null }) : null
+  return read<{ uid: string; displayName: string; photoURL: string | null }>(`userLookup/${normEmail(email)}`)
 }
 
 /* -------------------------------------------------------------- invites */
@@ -49,13 +64,12 @@ export const friendInviteId = (fromUid: string, email: string) => `friend_${from
 export const tripInviteId = (tripId: string, email: string) => `trip_${tripId}_${normEmail(email)}`
 
 async function writeInvite(id: string, data: Omit<Invite, 'id' | 'createdAt'>) {
-  const ref = doc(db, 'invites', id)
-  const existing = await getDoc(ref).catch(() => null)
-  if (existing?.exists() && (existing.data() as Invite).status === 'accepted') {
+  const existing = await read<Invite>(`invites/${id}`).catch(() => null)
+  if (existing?.status === 'accepted') {
     return { alreadyAccepted: true }
   }
   try {
-    await setDoc(ref, { ...data, createdAt: serverTimestamp() })
+    await put(`invites/${id}`, { ...data, createdAt: ts() })
   } catch (e) {
     if ((e as { code?: string }).code === 'permission-denied') throw new Error('That person has already been invited.')
     throw e
@@ -112,22 +126,23 @@ export async function sendTripInvite(me: UserProfile, trip: Trip, email: string)
 export async function respondToInvite(invite: Invite, me: UserProfile, accept: boolean) {
   if (accept && invite.type === 'trip' && invite.tripId) {
     // Join the trip first: the security rules check that this pending invite exists.
-    await updateDoc(doc(db, 'trips', invite.tripId), {
-      memberUids: arrayUnion(me.uid),
+    const t = DEMO ? getDemoDoc<Trip>(`trips/${invite.tripId}`) : null
+    await patch(`trips/${invite.tripId}`, {
+      memberUids: DEMO ? [...(t?.memberUids ?? []), me.uid] : arrayUnion(me.uid),
       [`members.${me.uid}`]: { name: me.displayName, photoURL: me.photoURL, email: me.email },
     })
   }
-  await updateDoc(doc(db, 'invites', invite.id), {
+  await patch(`invites/${invite.id}`, {
     status: accept ? 'accepted' : 'declined',
     toUid: me.uid,
     toName: me.displayName,
     toPhotoURL: me.photoURL,
     participants: accept ? [invite.fromUid, me.uid] : [invite.fromUid],
-    respondedAt: serverTimestamp(),
+    respondedAt: ts(),
   })
 }
 
-export const deleteInvite = (id: string) => deleteDoc(doc(db, 'invites', id))
+export const deleteInvite = (id: string) => remove(`invites/${id}`)
 
 /* --------------------------------------------------------------- places */
 
@@ -161,10 +176,8 @@ export function placeKeyFor(p: Pick<PlaceRecord, 'name' | 'lat' | 'lng' | 'sourc
 
 export async function upsertPlace(p: PlaceRecord, uid: string): Promise<string> {
   const key = placeKeyFor(p)
-  const ref = doc(db, 'places', key)
-  const snap = await getDoc(ref)
-  if (!snap.exists()) {
-    await setDoc(ref, { ...p, createdBy: uid, createdAt: serverTimestamp() })
+  if (!(await read(`places/${key}`))) {
+    await put(`places/${key}`, { ...p, createdBy: uid, createdAt: ts() })
   }
   return key
 }
@@ -175,10 +188,10 @@ export async function saveReview(
   data: Pick<Review, 'rating' | 'text' | 'tripId' | 'visitedOn' | 'placeName' | 'category'>,
 ) {
   const id = `${me.uid}_${data.tripId ?? 'general'}`
-  await setDoc(
-    doc(db, 'places', placeKey, 'reviews', id),
-    { ...data, uid: me.uid, userName: me.displayName, updatedAt: serverTimestamp(), createdAt: serverTimestamp() },
-    { merge: true },
+  await put(
+    `places/${placeKey}/reviews/${id}`,
+    { ...data, uid: me.uid, userName: me.displayName, updatedAt: ts(), createdAt: ts() },
+    true,
   )
 }
 
@@ -188,18 +201,18 @@ type NewItem = Omit<SavedItem, 'id' | 'placeKey' | 'addedBy' | 'addedByName' | '
 
 export async function addSavedItem(me: UserProfile, item: NewItem) {
   const placeKey = await upsertPlace(item, me.uid)
-  return addDoc(collection(db, 'users', me.uid, 'saved'), {
+  return add(`users/${me.uid}/saved`, {
     ...item,
     placeKey,
     addedBy: me.uid,
     addedByName: me.displayName,
-    createdAt: serverTimestamp(),
+    createdAt: ts(),
   })
 }
 
 export const updateSavedItem = (uid: string, id: string, data: Partial<SavedItem>) =>
-  updateDoc(doc(db, 'users', uid, 'saved', id), data)
-export const deleteSavedItem = (uid: string, id: string) => deleteDoc(doc(db, 'users', uid, 'saved', id))
+  patch(`users/${uid}/saved/${id}`, data)
+export const deleteSavedItem = (uid: string, id: string) => remove(`users/${uid}/saved/${id}`)
 
 /* ---------------------------------------------------------------- trips */
 
@@ -207,41 +220,44 @@ export async function createTrip(
   me: UserProfile,
   data: Pick<Trip, 'name' | 'destination' | 'description' | 'startDate' | 'endDate' | 'lat' | 'lng'>,
 ) {
-  return addDoc(collection(db, 'trips'), {
+  return add('trips', {
     ...data,
     journal: '',
     ownerUid: me.uid,
     memberUids: [me.uid],
     members: { [me.uid]: { name: me.displayName, photoURL: me.photoURL, email: me.email } },
-    createdAt: serverTimestamp(),
+    createdAt: ts(),
   })
 }
 
-export const updateTrip = (id: string, data: Partial<Trip>) => updateDoc(doc(db, 'trips', id), data)
-export const deleteTrip = (id: string) => deleteDoc(doc(db, 'trips', id))
+export const updateTrip = (id: string, data: Partial<Trip>) => patch(`trips/${id}`, data)
+export const deleteTrip = (id: string) => remove(`trips/${id}`)
 export const leaveTrip = (id: string, uid: string) =>
-  updateDoc(doc(db, 'trips', id), { memberUids: arrayRemove(uid), [`members.${uid}`]: deleteField() })
+  patch(`trips/${id}`, {
+    memberUids: DEMO ? (getDemoDoc<Trip>(`trips/${id}`)?.memberUids ?? []).filter((u) => u !== uid) : arrayRemove(uid),
+    [`members.${uid}`]: noField(),
+  })
 
 export async function addTripItem(me: UserProfile, tripId: string, item: NewItem & { visited?: boolean }) {
   const placeKey = await upsertPlace(item, me.uid)
-  return addDoc(collection(db, 'trips', tripId, 'items'), {
+  return add(`trips/${tripId}/items`, {
     ...item,
     placeKey,
     visited: item.visited ?? false,
     votes: { [me.uid]: 1 },
     addedBy: me.uid,
     addedByName: me.displayName,
-    createdAt: serverTimestamp(),
+    createdAt: ts(),
   })
 }
 
 export const updateTripItem = (tripId: string, id: string, data: Partial<TripItem>) =>
-  updateDoc(doc(db, 'trips', tripId, 'items', id), data)
-export const deleteTripItem = (tripId: string, id: string) => deleteDoc(doc(db, 'trips', tripId, 'items', id))
+  patch(`trips/${tripId}/items/${id}`, data)
+export const deleteTripItem = (tripId: string, id: string) => remove(`trips/${tripId}/items/${id}`)
 
 export function vote(tripId: string, item: TripItem, uid: string, value: 1 | -1) {
   const current = item.votes?.[uid]
-  return updateDoc(doc(db, 'trips', tripId, 'items', item.id), {
-    [`votes.${uid}`]: current === value ? deleteField() : value,
+  return patch(`trips/${tripId}/items/${item.id}`, {
+    [`votes.${uid}`]: current === value ? noField() : value,
   })
 }

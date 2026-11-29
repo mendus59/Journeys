@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth, useMe } from '../lib/auth'
 import { respondToInvite } from '../lib/db'
+import { DEMO, leaveDemo } from '../lib/demo'
 import { useIncomingInvites } from '../lib/hooks'
 import type { Invite } from '../lib/types'
 import { Avatar } from './ui'
@@ -33,11 +34,19 @@ export default function Layout() {
         </nav>
         <div className="row">
           <Notifications />
-          <button className="icon-btn" onClick={signOut} title={`Signed in as ${me.email}. Click to sign out.`}>
+          <button className="icon-btn" onClick={signOut} title={DEMO ? 'Demo user. Click to leave the demo.' : `Signed in as ${me.email}. Click to sign out.`}>
             <Avatar name={me.displayName} photoURL={me.photoURL} size={30} />
           </button>
         </div>
       </header>
+      {DEMO && (
+        <div className="demo-banner">
+          You're trying a demo with made-up trips and friends. Changes vanish when you reload.{' '}
+          <button className="link-btn" onClick={leaveDemo}>
+            Sign in to plan your own
+          </button>
+        </div>
+      )}
       <main className="content">
         <Outlet />
       </main>
