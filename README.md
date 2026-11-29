@@ -10,8 +10,7 @@ A shared trip planner: plan trips with friends, keep a wishlist of places, and l
 - Add friends by email, even before they've joined.
 - Keep a wishlist of destinations plus the attractions, stays, restaurants and activities around them.
 - Plan trips with dates where everyone adds ideas and votes them up or down.
-- Log past trips with a journal, tick off what you did, and rate and review each place.
-- Import a Google Maps Timeline export, pick dates or a trip it spotted, and add and rate the places you visited.
+- Log past trips with a journal and rate each place, or import them from a Google Maps Timeline export that suggests where you went.
 - See every saved place and trip on one map, and all your trips on a timeline by year.
 <!-- site-summary:end -->
 
